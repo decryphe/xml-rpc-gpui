@@ -1,7 +1,7 @@
 use gpui::{App, Context, Entity, IntoElement, ParentElement, Styled, Task, Window, div, px};
 use gpui_component::{
     ActiveTheme, Sizable,
-    button::Button,
+    button::{Button, ButtonVariants},
     h_flex,
     list::{ListDelegate, ListItem, ListState},
     v_flex,
@@ -78,9 +78,17 @@ impl ListDelegate for HistoryListDelegate {
         );
 
         let entry_for_recall = entry.clone();
+        let entry_for_delete = entry.clone();
         let on_recall = move |_ev: &gpui::ClickEvent, _window: &mut Window, cx: &mut App| {
             let _ = app.update(cx, |app, cx| {
                 app.recall_history_entry(&entry_for_recall);
+                cx.notify();
+            });
+        };
+        let app_for_delete = self.app.clone();
+        let on_delete = move |_ev: &gpui::ClickEvent, _window: &mut Window, cx: &mut App| {
+            let _ = app_for_delete.update(cx, |app, cx| {
+                app.delete_history_entry(&entry_for_delete);
                 cx.notify();
             });
         };
@@ -99,10 +107,21 @@ impl ListDelegate for HistoryListDelegate {
                         .into_iter(),
                 )
                 .child(
-                    Button::new(("history-recall", ix.row))
-                        .small()
-                        .label("Recall")
-                        .on_click(on_recall),
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            Button::new(("history-recall", ix.row))
+                                .small()
+                                .label("Recall")
+                                .on_click(on_recall),
+                        )
+                        .child(
+                            Button::new(("history-delete", ix.row))
+                                .ghost()
+                                .small()
+                                .label("Delete")
+                                .on_click(on_delete),
+                        ),
                 ),
         );
         if let Some(error) = entry.error.clone() {

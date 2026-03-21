@@ -148,6 +148,14 @@ pub enum ResponseFormat {
     Plaintext,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, EnumIter, VariantNames)]
+pub enum HistoryRecordMode {
+    #[serde(rename = "Recent Commands")]
+    RecentCommands,
+    #[serde(rename = "Record Every Call")]
+    RecordEveryCall,
+}
+
 impl fmt::Display for ThemeName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -225,6 +233,15 @@ impl fmt::Display for ResponseFormat {
     }
 }
 
+impl fmt::Display for HistoryRecordMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            HistoryRecordMode::RecentCommands => write!(f, "Recent Commands"),
+            HistoryRecordMode::RecordEveryCall => write!(f, "Record Every Call"),
+        }
+    }
+}
+
 impl FromStr for ResponseFormat {
     type Err = String;
 
@@ -235,6 +252,18 @@ impl FromStr for ResponseFormat {
             "xml" => Ok(ResponseFormat::Xml),
             "plaintext" | "text" => Ok(ResponseFormat::Plaintext),
             _ => Err(format!("Unknown response format: {value}")),
+        }
+    }
+}
+
+impl FromStr for HistoryRecordMode {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "recent commands" => Ok(HistoryRecordMode::RecentCommands),
+            "record every call" => Ok(HistoryRecordMode::RecordEveryCall),
+            _ => Err(format!("Unknown history record mode: {value}")),
         }
     }
 }

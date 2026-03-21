@@ -7,7 +7,7 @@ use gpui_component::{
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 
-use crate::model::{Language, ResponseFormat, ThemeName};
+use crate::model::{HistoryRecordMode, Language, ResponseFormat, ThemeName};
 use crate::ui_state::ConnectionSummary;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -16,6 +16,7 @@ pub struct SettingsRuntime {
     pub language: Language,
     pub theme: ThemeName,
     pub pretty_print_responses: bool,
+    pub history_record_mode: HistoryRecordMode,
     pub response_display_limit_kb: u32,
     pub request_timeout_secs: u32,
     pub default_response_format: ResponseFormat,
@@ -27,6 +28,7 @@ impl Default for SettingsRuntime {
             language: Language::English,
             theme: ThemeName::AyuLight,
             pretty_print_responses: true,
+            history_record_mode: HistoryRecordMode::RecentCommands,
             response_display_limit_kb: 512,
             request_timeout_secs: 30,
             default_response_format: ResponseFormat::Auto,
@@ -40,6 +42,7 @@ pub struct SettingsControls {
     pub language_select: Option<Entity<SelectState<SearchableVec<String>>>>,
     pub theme_select: Option<Entity<SelectState<SearchableVec<String>>>>,
     pub response_format_select: Option<Entity<SelectState<SearchableVec<String>>>>,
+    pub history_record_mode_select: Option<Entity<SelectState<SearchableVec<String>>>>,
     pub response_limit_input: Option<Entity<InputState>>,
     pub timeout_input: Option<Entity<InputState>>,
     pub _subscriptions: Vec<Subscription>,

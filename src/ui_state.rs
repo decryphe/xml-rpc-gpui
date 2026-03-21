@@ -1,5 +1,5 @@
 use crate::{
-    model::ConnectionId,
+    model::{ConnectionId, HistoryRecordMode},
     xmlrpc::{CallRecord, Method, MethodId},
 };
 
@@ -169,8 +169,35 @@ impl ConnectionSummary {
         self.is_connected = false;
     }
 
-    pub fn push_call_record(&mut self, record: CallRecord, limit: usize) {
-        self.call_history.insert(0, record);
+    pub fn record_call(
+        &mut self,
+        record: CallRecord,
+        limit: usize,
+        record_mode: HistoryRecordMode,
+    ) {
+        match record_mode {
+            HistoryRecordMode::RecordEveryCall => self.call_history.insert(0, record),
+            HistoryRecordMode::RecentCommands => {
+                if let Some(index) = self
+                    .call_history
+                    .iter()
+                    .position(|existing| existing.matches_command(&record))
+                {
+                    self.call_history.remove(index);
+                }
+                self.call_history.insert(0, record);
+            }
+        }
         self.call_history.truncate(limit);
+    }
+
+    pub fn clear_call_history(&mut self) {
+        self.call_history.clear();
+    }
+
+    pub fn remove_call_record(&mut self, record: &CallRecord) -> bool {
+        let original_len = self.call_history.len();
+        self.call_history.retain(|entry| entry != record);
+        self.call_history.len() != original_len
     }
 }

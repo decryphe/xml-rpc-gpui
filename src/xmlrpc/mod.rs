@@ -289,6 +289,12 @@ pub struct CallRecord {
     pub duration_ms: Option<u64>,
 }
 
+impl CallRecord {
+    pub fn matches_command(&self, other: &Self) -> bool {
+        self.method_name == other.method_name && self.request_body == other.request_body
+    }
+}
+
 pub fn request_body_from_params(params: &[dxr::Value]) -> String {
     let json = serde_json::Value::Array(params.iter().map(value_to_json).collect());
     serde_json::to_string(&json).unwrap_or_else(|_| "[]".to_string())

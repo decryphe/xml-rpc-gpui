@@ -17,7 +17,9 @@ use std::{
 use strum::{IntoEnumIterator, VariantNames};
 
 use crate::{
-    model::{ConnectionDraft, ConnectionId, Language, ResponseFormat, ThemeName},
+    model::{
+        ConnectionDraft, ConnectionId, HistoryRecordMode, Language, ResponseFormat, ThemeName,
+    },
     settings::{
         SettingsControls, SettingsRuntime, apply_theme_by_name, load_settings_file,
         save_settings_file,
@@ -286,7 +288,11 @@ impl App {
                     .iter_mut()
                     .find(|conn| conn.id == connection_id)
                 {
-                    connection.push_call_record(record, CALL_HISTORY_LIMIT);
+                    connection.record_call(
+                        record,
+                        CALL_HISTORY_LIMIT,
+                        self.settings_runtime.history_record_mode,
+                    );
                 }
                 if self.state.connections_view.selected_connection_id.as_ref()
                     == Some(&connection_id)
@@ -311,7 +317,11 @@ impl App {
                     .iter_mut()
                     .find(|conn| conn.id == connection_id)
                 {
-                    connection.push_call_record(record.clone(), CALL_HISTORY_LIMIT);
+                    connection.record_call(
+                        record.clone(),
+                        CALL_HISTORY_LIMIT,
+                        self.settings_runtime.history_record_mode,
+                    );
                 }
                 if self.state.connections_view.selected_connection_id.as_ref()
                     == Some(&connection_id)
@@ -648,6 +658,21 @@ impl App {
         );
     }
 
+    pub(crate) fn clear_selected_history(&mut self) {
+        if let Some(connection) = self.selected_connection_mut() {
+            connection.clear_call_history();
+            self.persist_settings();
+        }
+    }
+
+    pub(crate) fn delete_history_entry(&mut self, record: &CallRecord) {
+        if let Some(connection) = self.selected_connection_mut()
+            && connection.remove_call_record(record)
+        {
+            self.persist_settings();
+        }
+    }
+
     fn persist_settings(&self) {
         let _ = save_settings_file(
             &self.settings_runtime,
@@ -696,6 +721,11 @@ impl App {
 
     pub(crate) fn set_pretty_print_responses(&mut self, enabled: bool) {
         self.settings_runtime.pretty_print_responses = enabled;
+        self.persist_settings();
+    }
+
+    pub(crate) fn set_history_record_mode(&mut self, mode: HistoryRecordMode) {
+        self.settings_runtime.history_record_mode = mode;
         self.persist_settings();
     }
 }
@@ -1022,6 +1052,10 @@ impl App {
             app.call_selected(window, cx);
             cx.notify();
         });
+        let on_clear_history = cx.listener(|app, _ev: &ClickEvent, _window, cx| {
+            app.clear_selected_history();
+            cx.notify();
+        });
 
         let app_entity = cx.entity();
         let history_list = window.use_keyed_state(
@@ -1051,12 +1085,24 @@ impl App {
             .items_center()
             .child(Label::new(selected_signature).flex_grow())
             .child(
-                Button::new("call-method")
-                    .primary()
-                    .small()
-                    .label(call_label)
-                    .disabled(self.state.connections_view.request_in_flight)
-                    .on_click(on_call),
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("clear-history")
+                            .ghost()
+                            .small()
+                            .label("Clear History")
+                            .disabled(connection.call_history.is_empty())
+                            .on_click(on_clear_history),
+                    )
+                    .child(
+                        Button::new("call-method")
+                            .primary()
+                            .small()
+                            .label(call_label)
+                            .disabled(self.state.connections_view.request_in_flight)
+                            .on_click(on_call),
+                    ),
             );
 
         let selected_help = selected_help.map(|help| {
@@ -1142,6 +1188,22 @@ impl App {
             )
         });
 
+        let history_record_mode_items: Vec<String> = HistoryRecordMode::iter()
+            .map(|value| value.to_string())
+            .collect();
+        let history_record_mode_selected = find_index(
+            &history_record_mode_items,
+            &self.settings_runtime.history_record_mode.to_string(),
+        );
+        let history_record_mode_select = cx.new(|cx| {
+            SelectState::new(
+                SearchableVec::new(history_record_mode_items),
+                history_record_mode_selected,
+                window,
+                cx,
+            )
+        });
+
         let response_limit_input = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(app_default_number(
@@ -1204,6 +1266,21 @@ impl App {
             }
         }));
 
+        subscriptions.push(cx.subscribe_in(&history_record_mode_select, window, {
+            move |app: &mut App,
+                  _select,
+                  event: &SelectEvent<SearchableVec<String>>,
+                  _window,
+                  cx| {
+                if let SelectEvent::Confirm(Some(value)) = event {
+                    app.set_history_record_mode(
+                        value.parse().unwrap_or(HistoryRecordMode::RecentCommands),
+                    );
+                    cx.notify();
+                }
+            }
+        }));
+
         subscriptions.push(cx.subscribe_in(&response_limit_input, window, {
             move |app: &mut App, input, event: &InputEvent, window, cx| {
                 if let InputEvent::Change = event {
@@ -1247,6 +1324,7 @@ impl App {
             language_select: Some(language_select),
             theme_select: Some(theme_select),
             response_format_select: Some(response_format_select),
+            history_record_mode_select: Some(history_record_mode_select),
             response_limit_input: Some(response_limit_input),
             timeout_input: Some(timeout_input),
             _subscriptions: subscriptions,
@@ -1275,6 +1353,13 @@ impl App {
         if let Some(select) = &self.settings_controls.response_format_select {
             select.update(cx, |select, cx| {
                 let value = self.settings_runtime.default_response_format.to_string();
+                select.set_selected_value(&value, window, cx);
+            });
+        }
+
+        if let Some(select) = &self.settings_controls.history_record_mode_select {
+            select.update(cx, |select, cx| {
+                let value = self.settings_runtime.history_record_mode.to_string();
                 select.set_selected_value(&value, window, cx);
             });
         }

@@ -41,6 +41,10 @@ pub(crate) fn render_settings_page(
         .response_format_select
         .as_ref()
         .expect("settings controls not initialized");
+    let history_record_mode_select = controls
+        .history_record_mode_select
+        .as_ref()
+        .expect("settings controls not initialized");
 
     v_flex().size_full().child(
         div()
@@ -91,6 +95,13 @@ pub(crate) fn render_settings_page(
                         cx,
                         "Default Response Format",
                         div().w(px(180.0)).child(Select::new(response_format_select)),
+                    ))
+                    .child(render_settings_row(
+                        cx,
+                        "History Recording",
+                        div()
+                            .w(px(180.0))
+                            .child(Select::new(history_record_mode_select)),
                     ))
                     .child(render_settings_row(
                         cx,
