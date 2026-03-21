@@ -1,0 +1,33 @@
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+correctness = "deny"
+suspicious = "deny"
+complexity = "warn"
+perf = "deny"
+style = "deny"
+pedantic = { level = "warn", priority = -1 }
+
+missing_errors_doc = "allow"
+
+[lints]
+workspace = true
+
+[package]
+name = "xml-rpc-gpui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dxr = { version = "0.8.0", features = ["nil"] }
+dxr_client = { version = "0.8.0", features = ["reqwest"] }
+gpui = "0.2.2"
+gpui-component = "0.5.1"
+# Optional, for default bundled assets
+gpui-component-assets = "0.5.1"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+strum = { version = "0.28", features = ["derive"] }
+tokio = { version = "1.49.0", features = ["rt-multi-thread"] }
+uuid = { version = "1.21.0", features = ["serde", "v4"] }
