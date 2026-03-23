@@ -34,7 +34,7 @@ use crate::{
     ui_state::{AppSection, AppUiState, ConnectionSummary},
     xmlrpc::{
         CallRecord, Method, MethodId,
-        engine::{XmlRpcEvent, XmlRpcRuntime, value_to_pretty_json, value_to_pretty_xml},
+        engine::{XmlRpcEvent, XmlRpcRuntime, json_to_params, value_to_pretty_json, value_to_pretty_xml},
         request_body_from_params,
     },
 };
@@ -656,6 +656,52 @@ impl App {
             record.request_body.clone(),
             normalize_response_text("Recalled history entry into the request editor."),
         );
+    }
+
+    pub(crate) fn recall_and_execute_history_entry(
+        &mut self,
+        record: &CallRecord,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.recall_history_entry(record);
+
+        let Some(connection) = self.selected_connection().cloned() else {
+            return;
+        };
+        if !connection.is_connected {
+            window.push_notification("Connect before calling a method.", cx);
+            return;
+        }
+
+        let method_id = record
+            .method
+            .as_ref()
+            .and_then(|method| self.find_matching_method_id(method));
+        let method = method_id
+            .and_then(|id| self.selected_method_by_id(id).cloned())
+            .or_else(|| record.method.clone())
+            .unwrap_or_else(|| Method {
+                id: MethodId::new(),
+                name: record.method_name.clone(),
+                signature: Vec::new(),
+                help: None,
+                parameters: Vec::new(),
+            });
+
+        let args = match json_to_params(&record.request_body) {
+            Ok(args) => args,
+            Err(message) => {
+                window.push_notification(message, cx);
+                return;
+            }
+        };
+
+        self.state.connections_view.start_request(
+            record.request_body.clone(),
+            normalize_response_text("Calling method..."),
+        );
+        self.xmlrpc_runtime.call(&connection.id, method, args);
     }
 
     pub(crate) fn clear_selected_history(&mut self) {

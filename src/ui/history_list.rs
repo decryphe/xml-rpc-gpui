@@ -77,6 +77,7 @@ impl ListDelegate for HistoryListDelegate {
             history_arguments(&entry.arguments_preview)
         );
 
+        let entry_for_row = entry.clone();
         let entry_for_recall = entry.clone();
         let entry_for_delete = entry.clone();
         let on_recall = move |_ev: &gpui::ClickEvent, _window: &mut Window, cx: &mut App| {
@@ -131,7 +132,23 @@ impl ListDelegate for HistoryListDelegate {
             item = item.child(cx.subtitle(result));
         }
 
-        Some(ListItem::new(ix).child(item))
+        Some(ListItem::new(ix).child(item).on_click({
+            let app = self.app.clone();
+            move |event, window, cx| {
+                if event.click_count() != 2 {
+                    return;
+                }
+
+                let app = app.clone();
+                let entry = entry_for_row.clone();
+                window.defer(cx, move |window, cx| {
+                    let _ = app.update(cx, |app, cx| {
+                        app.recall_and_execute_history_entry(&entry, window, cx);
+                        cx.notify();
+                    });
+                });
+            }
+        }))
     }
 
     fn render_empty(
