@@ -1,3 +1,14 @@
+[package]
+name = "xml-rpc-gpui"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0+"
+license-file = "LICENSE.txt"
+authors = ["decryphe <12104091+decryphe@users.noreply.github.com>"]
+description = "A desktop GUI written in Rust using GPUI for easily calling XML-RPC functions and managing saved connections."
+readme = "README.md"
+repository = "https://github.com/decryphe/xml-rpc-gpui"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
@@ -13,11 +24,6 @@ missing_errors_doc = "allow"
 
 [lints]
 workspace = true
-
-[package]
-name = "xml-rpc-gpui"
-version = "0.1.0"
-edition = "2024"
 
 [dependencies]
 dxr = { version = "0.8.0", features = ["nil"] }
