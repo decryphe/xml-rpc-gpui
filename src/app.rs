@@ -34,7 +34,9 @@ use crate::{
     ui_state::{AppSection, AppUiState, ConnectionSummary},
     xmlrpc::{
         CallRecord, Method, MethodId,
-        engine::{XmlRpcEvent, XmlRpcRuntime, json_to_params, value_to_pretty_json, value_to_pretty_xml},
+        engine::{
+            XmlRpcEvent, XmlRpcRuntime, json_to_params, value_to_pretty_json, value_to_pretty_xml,
+        },
         request_body_from_params,
     },
 };
@@ -801,8 +803,7 @@ impl App {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let content = if self.state.connections_view.selected_connection_id.is_none() {
-            self.render_create_connection_panel(window, cx)
-                .into_any_element()
+            div().size_full().bg(cx.theme().muted).into_any_element()
         } else {
             self.render_connection_workspace(window, cx)
         };
@@ -822,34 +823,6 @@ impl App {
             .size_full()
             .child(self.render_connection_list(window, cx))
             .child(self.render_settings(window, cx))
-    }
-
-    fn render_create_connection_panel(
-        &self,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let on_create = cx.listener(|app, _ev: &ClickEvent, window, cx| {
-            app.open_create_connection_dialog(window, cx);
-        });
-
-        div()
-            .size_full()
-            .bg(cx.theme().muted)
-            .items_center()
-            .justify_center()
-            .child(
-                v_flex()
-                    .gap_3()
-                    .items_center()
-                    .child("Create your first XML-RPC connection")
-                    .child(
-                        Button::new("create-connection")
-                            .primary()
-                            .label("Create Connection")
-                            .on_click(on_create),
-                    ),
-            )
     }
 
     fn render_connection_workspace(
